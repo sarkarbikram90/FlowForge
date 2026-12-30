@@ -157,13 +157,12 @@ pub async fn whoami() -> impl IntoResponse {
 }
 
 pub async fn generate_api_key(State(_state): State<AppState>) -> impl IntoResponse {
-    let (raw_key, prefix, hash) = ApiKeyManager::generate();
+    let (raw_key, prefix, _hash) = ApiKeyManager::generate();
     (
         StatusCode::CREATED,
         Json(ApiResponse::ok(serde_json::json!({
             "api_key": raw_key,
             "prefix": prefix,
-            "key_hash": hash,
             "name": "Default API Key",
             "note": "Save this key now. You will not be able to see it again."
         }))),

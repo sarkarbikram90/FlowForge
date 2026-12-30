@@ -6,12 +6,24 @@ export const SettingsPage: React.FC = () => {
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const [keyError, setKeyError] = useState(false);
+  const [generating, setGenerating] = useState(false);
+
   const handleGenerateKey = async () => {
+    setKeyError(false);
+    setCopied(false);
+    setApiKey(null);
+    setGenerating(true);
     try {
-      const res = await api.generateApiKey();
-      setApiKey(res.api_key || 'ff_live_7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d');
-    } catch (e) {
-      setApiKey('ff_live_7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d');
+      const result = await api.generateApiKey();
+      if (typeof result?.api_key !== 'string' || !result.api_key.trim()) {
+        throw new Error('Missing API key');
+      }
+      setApiKey(result.api_key);
+    } catch {
+      setKeyError(true);
+    } finally {
+      setGenerating(false);
     }
   };
 
@@ -121,11 +133,17 @@ export const SettingsPage: React.FC = () => {
 
         <button
           onClick={handleGenerateKey}
+          disabled={generating}
           className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-slate-950 font-bold text-xs rounded-xl shadow-md shadow-cyan-500/20 transition-all font-mono"
         >
           Generate New API Key
         </button>
 
+        {keyError && (
+          <p role="alert" className="text-red-300 text-sm">
+            No API key was returned. Check the service before trying again.
+          </p>
+        )}
         {apiKey && (
           <div className="p-4 bg-slate-950 rounded-xl border border-cyan-500/30 space-y-2 font-mono text-xs">
             <div className="text-cyan-400 font-bold">Copy your API key now (it will not be shown again):</div>

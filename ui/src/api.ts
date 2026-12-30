@@ -174,6 +174,7 @@ async function apiFetch<T>(endpoint: string, options?: RequestInit): Promise<T> 
     }
     throw new Error(json.error?.message || 'API request failed');
   } catch (err) {
+    if (endpoint === '/auth/keys') throw err;
     console.warn(`[FlowForge API] Backend call to ${endpoint} fallback:`, err);
     return getFallbackData<T>(endpoint, options);
   }
