@@ -22,6 +22,23 @@ pub struct PlatformConfig {
 
 impl Default for PlatformConfig {
     fn default() -> Self {
+        let environment = std::env::var("FLOWFORGE_ENV")
+            .unwrap_or_else(|_| "development".to_string());
+        let is_dev = matches!(
+            environment.trim().to_ascii_lowercase().as_str(),
+            "development" | "dev" | "local" | "test"
+        );
+        let jwt_secret = match std::env::var("JWT_SECRET") {
+            Ok(val) if !val.trim().is_empty() => {
+                if !is_dev && (val.len() < 32 || val.contains("dev-secret")) {
+                    panic!("JWT_SECRET must be at least 32 characters and non-default in {environment}");
+                }
+                val
+            }
+            _ if is_dev => format!("dev-ephemeral-{}", uuid::Uuid::new_v4()),
+            _ => panic!("JWT_SECRET must be explicitly configured in {environment}"),
+        };
+
         Self {
             database_url: std::env::var("FLOWFORGE_DATABASE_URL")
                 .or_else(|_| std::env::var("DATABASE_URL"))
@@ -53,10 +70,8 @@ impl Default for PlatformConfig {
             object_storage_endpoint: std::env::var("FLOWFORGE_OBJECT_STORAGE_ENDPOINT").ok(),
             object_storage_bucket: std::env::var("FLOWFORGE_OBJECT_STORAGE_BUCKET").ok(),
             oidc_issuer: std::env::var("FLOWFORGE_OIDC_ISSUER").ok(),
-            jwt_secret: std::env::var("JWT_SECRET")
-                .unwrap_or_else(|_| "flowforge-dev-secret-key-super-secure".to_string()),
-            environment: std::env::var("FLOWFORGE_ENV")
-                .unwrap_or_else(|_| "development".to_string()),
+            jwt_secret,
+            environment,
         }
     }
 }
